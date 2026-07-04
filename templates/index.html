@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Denoising App</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Image Denoising Web App</h1>
+        <p class="subtitle">Upload a PNG or JPG image, add noise, and see the autoencoder clean it up.</p>
+
+        <form id="upload-form" class="upload-box">
+            <input id="image-input" type="file" name="file" accept=".png,.jpg,.jpeg" required>
+            <button type="submit">Process Image</button>
+        </form>
+
+        <p id="status-message" class="status">Model will load or train automatically on first run.</p>
+
+        <div id="results" class="results hidden">
+            <div class="card">
+                <h2>Original</h2>
+                <img id="original-image" alt="Original image preview">
+            </div>
+            <div class="card">
+                <h2>Noisy</h2>
+                <img id="noisy-image" alt="Noisy image preview">
+            </div>
+            <div class="card">
+                <h2>Denoised</h2>
+                <img id="denoised-image" alt="Denoised image preview">
+                <a id="download-link" class="download-btn" download="denoised_image.png">Download Denoised Image</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById("upload-form");
+        const imageInput = document.getElementById("image-input");
+        const statusMessage = document.getElementById("status-message");
+        const results = document.getElementById("results");
+        const originalImage = document.getElementById("original-image");
+        const noisyImage = document.getElementById("noisy-image");
+        const denoisedImage = document.getElementById("denoised-image");
+        const downloadLink = document.getElementById("download-link");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            if (!imageInput.files.length) {
+                statusMessage.textContent = "Please choose an image first.";
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", imageInput.files[0]);
+
+            statusMessage.textContent = "Processing image. The first request may take time if the model is training.";
+
+            try {
+                const response = await fetch("/upload", {
+                    method: "POST",
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || "Something went wrong.");
+                }
+
+                originalImage.src = data.original;
+                noisyImage.src = data.noisy;
+                denoisedImage.src = data.denoised;
+                downloadLink.href = data.denoised;
+                downloadLink.download = data.download_name;
+
+                results.classList.remove("hidden");
+                statusMessage.textContent = "Done! You can now compare and download the denoised result.";
+            } catch (error) {
+                statusMessage.textContent = error.message;
+                results.classList.add("hidden");
+            }
+        });
+    </script>
+</body>
+</html>
